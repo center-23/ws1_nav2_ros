@@ -1,6 +1,9 @@
 <?xml version="1.0"?>
 <robot name="maccha" xmlns:xacro="http://www.ros.org/wiki/xacro">
 
+  <!-- sim:=true のときだけGazeboの設定を読み込む（実機には不要なため） -->
+  <xacro:arg name="sim" default="false"/>
+
   <!-- ===== 寸法 [m]。直すときはここの数字だけ変える ===== -->
   <!-- 車輪 -->
   <xacro:property name="wheel_diameter" value="0.0687"/>
@@ -18,6 +21,22 @@
   <xacro:property name="lidar_height" value="0.0413"/>      <!-- 外形の高さ：要確認 -->
   <xacro:property name="lidar_scan_height" value="0.030"/>  <!-- 取り付け面からスキャン面まで。仮の値：要確認 -->
   <!-- ===== 寸法ここまで ===== -->
+
+  <!-- ===== 重さ [kg]。推定値。全体で3.0 kg ===== -->
+  <xacro:property name="body_mass" value="2.6"/>    <!-- LIDAR込み -->
+  <xacro:property name="lidar_mass" value="0.11"/>  <!-- body_massの内数 -->
+  <xacro:property name="wheel_mass" value="0.1"/>   <!-- 1個あたり -->
+  <!-- ===== 重さここまで ===== -->
+
+  <!-- 慣性。中身が均一な直方体・円柱とみなす -->
+  <xacro:macro name="box_inertial" params="m x y z oz">
+    <inertial>
+      <origin xyz="0 0 ${oz}"/>
+      <mass value="${m}"/>
+      <inertia ixx="${m * (y * y + z * z) / 12}" iyy="${m * (x * x + z * z) / 12}" izz="${m * (x * x + y * y) / 12}"
+               ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+  </xacro:macro>
 
   <xacro:property name="wheel_radius" value="${wheel_diameter / 2}"/>
 
@@ -43,6 +62,7 @@
 
   <link name="base_link">
     <xacro:property name="body_z" value="${ground_clearance + body_height / 2 - wheel_radius}"/>
+    <xacro:box_inertial m="${body_mass - lidar_mass}" x="${body_length}" y="${body_width}" z="${body_height}" oz="${body_z}"/>
     <visual>
       <origin xyz="0 0 ${body_z}"/>
       <geometry>
@@ -61,6 +81,13 @@
   <!-- 車輪。x_sign: 前=1 後=-1、y_sign: 左=1 右=-1 -->
   <xacro:macro name="wheel" params="name x_sign y_sign">
     <link name="${name}_wheel_link">
+      <inertial>
+        <mass value="${wheel_mass}"/>
+        <inertia ixx="${wheel_mass * (3 * wheel_radius * wheel_radius + wheel_width * wheel_width) / 12}"
+                 iyy="${wheel_mass * wheel_radius * wheel_radius / 2}"
+                 izz="${wheel_mass * (3 * wheel_radius * wheel_radius + wheel_width * wheel_width) / 12}"
+                 ixy="0" ixz="0" iyz="0"/>
+      </inertial>
       <visual>
         <origin rpy="${pi / 2} 0 0"/>
         <geometry>
@@ -96,6 +123,7 @@
   </joint>
 
   <link name="laser_link">
+    <xacro:box_inertial m="${lidar_mass}" x="${lidar_size}" y="${lidar_size}" z="${lidar_height}" oz="${lidar_height / 2 - lidar_scan_height}"/>
     <visual>
       <origin xyz="0 0 ${lidar_height / 2 - lidar_scan_height}"/>
       <geometry>
@@ -110,5 +138,9 @@
       </geometry>
     </collision>
   </link>
+
+  <xacro:if value="$(arg sim)">
+    <xacro:include filename="maccha.gazebo.xacro"/>
+  </xacro:if>
 
 </robot>
