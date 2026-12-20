@@ -12,7 +12,8 @@
 - 地面から本体の底まで: 8 mm
 - 2D LIDAR: RPLIDAR C1（本体上面の中央、地面から取り付け面まで 148 mm）
 - 深度カメラとIMUは後で足す
-- 寸法は `src/maccha_description/urdf/maccha.urdf.xacro` の先頭にまとめ、数字だけ直せるようにする
+- 重さ（推定）: 全体 3.0 kg（本体 2.6 kg、車輪1個 0.1 kg）
+- 寸法と重さは `src/maccha_description/urdf/maccha.urdf.xacro` の先頭にまとめ、数字だけ直せるようにする
 
 ## ルール
 
@@ -27,6 +28,11 @@ colcon build --symlink-install
 source install/setup.bash
 ros2 launch maccha_description display.launch.py            # rviz2で表示
 ros2 launch maccha_description display.launch.py gui:=true  # スライダーで車輪を回す
+
+ros2 launch maccha_bringup bringup.launch.py               # Gazebo + rviz2
+ros2 launch maccha_bringup bringup.launch.py gz_gui:=false # Gazeboの画面なし（軽い）
+ros2 launch maccha_bringup bringup.launch.py sim:=false    # 実機（ドライバは未実装）
+ros2 run teleop_twist_keyboard teleop_twist_keyboard       # キーボード操作（別ターミナル）
 ```
 
 ## WSLでの通信設定
@@ -42,8 +48,8 @@ export FASTRTPS_DEFAULT_PROFILES_FILE=/home/robostep/local/ws1_nav2_ros/config/f
 
 ## 予定
 
-1. rviz2でモデルを表示（maccha_description）← 今ここ
-2. Gazeboで走らせる
+1. rviz2でモデルを表示（maccha_description）
+2. Gazeboで走らせる（maccha_gazebo、maccha_bringup）← 今ここ
 3. slam_toolboxで地図を作る
 4. Nav2で走らせる
 
