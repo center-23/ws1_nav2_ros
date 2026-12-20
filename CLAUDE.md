@@ -29,6 +29,17 @@ ros2 launch maccha_description display.launch.py            # rviz2で表示
 ros2 launch maccha_description display.launch.py gui:=true  # スライダーで車輪を回す
 ```
 
+## WSLでの通信設定
+
+WSLでROSを使うターミナルでは、次の設定が必要（`~/.bashrc`に書いておく）。
+
+```bash
+export FASTRTPS_DEFAULT_PROFILES_FILE=/home/robostep/local/ws1_nav2_ros/config/fastdds_wsl.xml
+```
+
+理由: WSLのmirroredネットワークでは127.0.0.1宛ての1472バイトを超えるUDPが届かず、
+ノードどうしが見つからない（rviz2にモデルもTFも出ない）。送信サイズを1400バイト以下に抑えて避ける。
+
 ## 予定
 
 1. rviz2でモデルを表示（maccha_description）← 今ここ
