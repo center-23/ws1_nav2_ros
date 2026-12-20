@@ -11,6 +11,7 @@
 - 本体（タイヤを除く）: 242×140×140 mm（高さは載せる部品込みの概算）
 - 地面から本体の底まで: 8 mm
 - 2D LIDAR: RPLIDAR C1（本体上面の中央、地面から取り付け面まで 148 mm）
+- Nav2のフットプリント: 旋回円、半径 0.16 m（タイヤ込みの外形の対角の半分）。後退はしない（緊急時の後退は後で考える）
 - 深度カメラとIMUは後で足す
 - 重さ（推定）: 全体 3.0 kg（本体 2.6 kg、車輪1個 0.1 kg）
 - 寸法と重さは `src/maccha_description/urdf/maccha.urdf.xacro` の先頭にまとめ、数字だけ直せるようにする
@@ -37,6 +38,8 @@ ros2 run teleop_twist_keyboard teleop_twist_keyboard       # キーボード操�
 ros2 launch maccha_bringup slam.launch.py                  # Gazebo + rviz2 + 地図作り
 # 地図の保存（slam.launch.pyを動かしたまま、ワークスペースの先頭で。同名は上書き）
 ros2 run nav2_map_server map_saver_cli -f src/maccha_bringup/maps/room
+
+ros2 launch maccha_bringup nav.launch.py                   # Gazebo + rviz2 + Nav2（2D Goal Poseで目的地を指定）
 ```
 
 ## WSLでの通信設定
@@ -54,7 +57,7 @@ export FASTRTPS_DEFAULT_PROFILES_FILE=/home/robostep/local/ws1_nav2_ros/config/f
 
 1. rviz2でモデルを表示（maccha_description）
 2. Gazeboで走らせる（maccha_gazebo、maccha_bringup）
-3. slam_toolboxで地図を作る（maccha_bringupのslam.launch.py、地図はmaps/）← 今ここ
-4. Nav2で走らせる
+3. slam_toolboxで地図を作る（maccha_bringupのslam.launch.py、地図はmaps/）
+4. Nav2で走らせる（maccha_bringupのnav.launch.py）← 今ここ
 
 先の段階には、ユーザーの確認を得てから進む。

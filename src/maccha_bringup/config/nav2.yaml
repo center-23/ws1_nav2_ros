@@ -1,0 +1,193 @@
+# Nav2の設定（シミュレーションと実機で共通）。use_sim_timeと地図はlaunchが渡す
+
+amcl:  # 地図の中の自己位置推定
+  ros__parameters:
+    global_frame_id: map
+    odom_frame_id: odom
+    base_frame_id: base_footprint
+    scan_topic: scan
+    robot_model_type: nav2_amcl::DifferentialMotionModel
+    # スキッドステアは旋回時の横滑りが大きいので、回転の誤差（alpha1, 2, 4）を既定の0.2より大きく見込む
+    alpha1: 0.4
+    alpha2: 0.3
+    alpha3: 0.2
+    alpha4: 0.3
+    laser_model_type: likelihood_field
+    laser_max_range: 12.0
+    max_beams: 60
+    min_particles: 500
+    max_particles: 2000
+    update_min_d: 0.1
+    update_min_a: 0.1
+    transform_tolerance: 0.5
+    # 地図の原点（地図を作り始めた場所と向き）から始める。違う場所ならrviz2の2D Pose Estimateで直す
+    set_initial_pose: true
+    initial_pose: {x: 0.0, y: 0.0, z: 0.0, yaw: 0.0}
+
+bt_navigator:  # 目的地までの手順の管理
+  ros__parameters:
+    global_frame: map
+    robot_base_frame: base_footprint
+    odom_topic: /odom
+    navigators: [navigate_to_pose]
+    navigate_to_pose:
+      plugin: nav2_bt_navigator::NavigateToPoseNavigator
+    error_code_names: [compute_path_error_code, follow_path_error_code]
+
+planner_server:  # 経路を引く
+  ros__parameters:
+    planner_plugins: [GridBased]
+    GridBased:
+      plugin: nav2_navfn_planner::NavfnPlanner
+      tolerance: 0.2
+      allow_unknown: false  # 地図にない場所は通らない
+
+controller_server:  # 経路に沿って走る
+  ros__parameters:
+    controller_frequency: 20.0
+    progress_checker_plugins: [progress_checker]
+    goal_checker_plugins: [goal_checker]
+    controller_plugins: [FollowPath]
+    progress_checker:
+      plugin: nav2_controller::PoseProgressChecker  # その場旋回も「進んでいる」と数える
+      required_movement_radius: 0.2
+      required_movement_angle: 0.3
+      movement_time_allowance: 10.0
+    goal_checker:
+      plugin: nav2_controller::SimpleGoalChecker
+      xy_goal_tolerance: 0.10
+      yaw_goal_tolerance: 0.15
+      stateful: true
+    FollowPath:
+      plugin: nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController
+      desired_linear_vel: 0.3
+      allow_reversing: false          # 後退しない
+      use_rotate_to_heading: true     # 向きが大きく違うときは、その場で回ってから進む
+      rotate_to_heading_min_angle: 0.5
+      rotate_to_heading_angular_vel: 1.0
+      max_angular_accel: 2.0
+      use_velocity_scaled_lookahead_dist: true
+      min_lookahead_dist: 0.25
+      max_lookahead_dist: 0.5
+      lookahead_time: 1.2
+      min_approach_linear_velocity: 0.05
+      approach_velocity_scaling_dist: 0.4
+      use_collision_detection: true
+      max_allowed_time_to_collision_up_to_carrot: 1.0
+      use_regulated_linear_velocity_scaling: true
+      regulated_linear_scaling_min_radius: 0.5
+      regulated_linear_scaling_min_speed: 0.1
+      transform_tolerance: 0.2
+
+behavior_server:  # 行き詰まったときの動作。backupは入れない（後退しない）
+  ros__parameters:
+    local_costmap_topic: local_costmap/costmap_raw
+    global_costmap_topic: global_costmap/costmap_raw
+    local_footprint_topic: local_costmap/published_footprint
+    global_footprint_topic: global_costmap/published_footprint
+    behavior_plugins: [spin, wait]
+    spin:
+      plugin: nav2_behaviors::Spin
+    wait:
+      plugin: nav2_behaviors::Wait
+    local_frame: odom
+    global_frame: map
+    robot_base_frame: base_footprint
+    max_rotational_vel: 1.0
+    min_rotational_vel: 0.4
+    rotational_acc_lim: 2.0
+
+velocity_smoother:  # 急な加減速をならす
+  ros__parameters:
+    smoothing_frequency: 20.0
+    feedback: OPEN_LOOP
+    max_velocity: [0.3, 0.0, 1.0]
+    min_velocity: [0.0, 0.0, -1.0]  # 1つ目が前後。0なので後退の指令はここでも止まる
+    max_accel: [1.0, 0.0, 2.0]
+    max_decel: [-1.0, 0.0, -2.0]
+    velocity_timeout: 1.0
+
+collision_monitor:  # 最後の安全装置。ぶつかりそうなら減速・停止する
+  ros__parameters:
+    base_frame_id: base_footprint
+    odom_frame_id: odom
+    cmd_vel_in_topic: cmd_vel_smoothed
+    cmd_vel_out_topic: cmd_vel
+    state_topic: collision_monitor_state
+    transform_tolerance: 0.2
+    source_timeout: 1.0
+    polygons: [FootprintApproach]
+    FootprintApproach:
+      type: polygon
+      action_type: approach
+      footprint_topic: /local_costmap/published_footprint
+      time_before_collision: 1.0
+      simulation_time_step: 0.1
+      min_points: 4
+      visualize: false
+      enabled: true
+    observation_sources: [scan]
+    scan:
+      type: scan
+      topic: scan
+      enabled: true
+
+# robot_radius: 旋回円の半径。タイヤ込みの外形242x194 mmの対角の半分（約0.155 m）を丸めた値
+local_costmap:
+  local_costmap:
+    ros__parameters:
+      global_frame: odom
+      robot_base_frame: base_footprint
+      robot_radius: 0.16
+      rolling_window: true
+      width: 3
+      height: 3
+      resolution: 0.05
+      update_frequency: 5.0
+      publish_frequency: 2.0
+      plugins: [obstacle_layer, inflation_layer]
+      obstacle_layer:
+        plugin: nav2_costmap_2d::ObstacleLayer
+        observation_sources: scan
+        scan:
+          topic: /scan
+          data_type: LaserScan
+          marking: true
+          clearing: true
+          max_obstacle_height: 2.0
+          obstacle_max_range: 2.5
+          raytrace_max_range: 3.0
+      inflation_layer:
+        plugin: nav2_costmap_2d::InflationLayer
+        inflation_radius: 0.35  # 壁からこの距離までを避けたい場所とみなす
+        cost_scaling_factor: 5.0
+
+global_costmap:
+  global_costmap:
+    ros__parameters:
+      global_frame: map
+      robot_base_frame: base_footprint
+      robot_radius: 0.16
+      resolution: 0.05
+      track_unknown_space: true
+      update_frequency: 1.0
+      publish_frequency: 1.0
+      plugins: [static_layer, obstacle_layer, inflation_layer]
+      static_layer:
+        plugin: nav2_costmap_2d::StaticLayer
+        map_subscribe_transient_local: true
+      obstacle_layer:
+        plugin: nav2_costmap_2d::ObstacleLayer
+        observation_sources: scan
+        scan:
+          topic: /scan
+          data_type: LaserScan
+          marking: true
+          clearing: true
+          max_obstacle_height: 2.0
+          obstacle_max_range: 2.5
+          raytrace_max_range: 3.0
+      inflation_layer:
+        plugin: nav2_costmap_2d::InflationLayer
+        inflation_radius: 0.35  # 壁からこの距離までを避けたい場所とみなす
+        cost_scaling_factor: 5.0
