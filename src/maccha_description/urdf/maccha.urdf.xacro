@@ -1,0 +1,114 @@
+<?xml version="1.0"?>
+<robot name="maccha" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ===== 寸法 [m]。直すときはここの数字だけ変える ===== -->
+  <!-- 車輪 -->
+  <xacro:property name="wheel_diameter" value="0.0687"/>
+  <xacro:property name="wheel_width" value="0.026"/>       <!-- 仮の値：要実測 -->
+  <xacro:property name="wheel_track" value="0.168"/>       <!-- 左右の間隔（車輪の中心どうし） -->
+  <xacro:property name="wheel_base" value="0.146"/>        <!-- 前後の間隔（車軸の中心どうし） -->
+  <!-- 本体（タイヤを除く） -->
+  <xacro:property name="body_length" value="0.242"/>
+  <xacro:property name="body_width" value="0.140"/>
+  <xacro:property name="body_height" value="0.140"/>       <!-- 載せる部品込みの概算 -->
+  <xacro:property name="ground_clearance" value="0.008"/>  <!-- 地面から本体の底まで -->
+  <!-- 2D LIDAR（RPLIDAR C1） -->
+  <xacro:property name="lidar_mount_height" value="0.148"/> <!-- 地面から取り付け面まで -->
+  <xacro:property name="lidar_size" value="0.0556"/>        <!-- 外形の縦横：要確認 -->
+  <xacro:property name="lidar_height" value="0.0413"/>      <!-- 外形の高さ：要確認 -->
+  <xacro:property name="lidar_scan_height" value="0.030"/>  <!-- 取り付け面からスキャン面まで。仮の値：要確認 -->
+  <!-- ===== 寸法ここまで ===== -->
+
+  <xacro:property name="wheel_radius" value="${wheel_diameter / 2}"/>
+
+  <material name="matcha_green">
+    <color rgba="0.55 0.70 0.35 1.0"/>
+  </material>
+  <material name="tire_black">
+    <color rgba="0.10 0.10 0.10 1.0"/>
+  </material>
+  <material name="lidar_gray">
+    <color rgba="0.30 0.30 0.35 1.0"/>
+  </material>
+
+  <!-- 地面上の基準点。x=前、y=左、z=上 -->
+  <link name="base_footprint"/>
+
+  <!-- base_linkの原点は4輪の中央、車軸の高さ -->
+  <joint name="base_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 ${wheel_radius}"/>
+  </joint>
+
+  <link name="base_link">
+    <xacro:property name="body_z" value="${ground_clearance + body_height / 2 - wheel_radius}"/>
+    <visual>
+      <origin xyz="0 0 ${body_z}"/>
+      <geometry>
+        <box size="${body_length} ${body_width} ${body_height}"/>
+      </geometry>
+      <material name="matcha_green"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 ${body_z}"/>
+      <geometry>
+        <box size="${body_length} ${body_width} ${body_height}"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- 車輪。x_sign: 前=1 後=-1、y_sign: 左=1 右=-1 -->
+  <xacro:macro name="wheel" params="name x_sign y_sign">
+    <link name="${name}_wheel_link">
+      <visual>
+        <origin rpy="${pi / 2} 0 0"/>
+        <geometry>
+          <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+        </geometry>
+        <material name="tire_black"/>
+      </visual>
+      <collision>
+        <origin rpy="${pi / 2} 0 0"/>
+        <geometry>
+          <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+        </geometry>
+      </collision>
+    </link>
+    <joint name="${name}_wheel_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="${name}_wheel_link"/>
+      <origin xyz="${x_sign * wheel_base / 2} ${y_sign * wheel_track / 2} 0"/>
+      <axis xyz="0 1 0"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:wheel name="front_left" x_sign="1" y_sign="1"/>
+  <xacro:wheel name="front_right" x_sign="1" y_sign="-1"/>
+  <xacro:wheel name="rear_left" x_sign="-1" y_sign="1"/>
+  <xacro:wheel name="rear_right" x_sign="-1" y_sign="-1"/>
+
+  <!-- laser_linkの原点はスキャン面の中心 -->
+  <joint name="laser_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="laser_link"/>
+    <origin xyz="0 0 ${lidar_mount_height + lidar_scan_height - wheel_radius}"/>
+  </joint>
+
+  <link name="laser_link">
+    <visual>
+      <origin xyz="0 0 ${lidar_height / 2 - lidar_scan_height}"/>
+      <geometry>
+        <box size="${lidar_size} ${lidar_size} ${lidar_height}"/>
+      </geometry>
+      <material name="lidar_gray"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 ${lidar_height / 2 - lidar_scan_height}"/>
+      <geometry>
+        <box size="${lidar_size} ${lidar_size} ${lidar_height}"/>
+      </geometry>
+    </collision>
+  </link>
+
+</robot>
