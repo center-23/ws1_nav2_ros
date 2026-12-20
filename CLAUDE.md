@@ -1,0 +1,39 @@
+# まっちゃ ROS 2ワークスペース
+
+家の中を走るペットロボット「まっちゃ」のワークスペース（Ubuntu 24.04 + ROS 2 Jazzy）。
+実機はRaspberry Pi 5、このPC（WSL）は開発とシミュレーション用。
+
+## ロボットの仕様
+
+- 4輪スキッドステア（左右2輪ずつ同じ速さで回す）。基本は前進で、旋回はその場回転
+- 車輪の直径: 68.7 mm
+- 左右の車輪の間隔: 168 mm / 前後の車輪の間隔: 146 mm
+- 本体（タイヤを除く）: 242×140×140 mm（高さは載せる部品込みの概算）
+- 地面から本体の底まで: 8 mm
+- 2D LIDAR: RPLIDAR C1（本体上面の中央、地面から取り付け面まで 148 mm）
+- 深度カメラとIMUは後で足す
+- 寸法は `src/maccha_description/urdf/maccha.urdf.xacro` の先頭にまとめ、数字だけ直せるようにする
+
+## ルール
+
+- build/install/logはコミットしない。依存はpackage.xmlに書く
+- 説明は日本語で簡潔に。変更するときは理由も一言添える
+- 小さく進めて、区切りごとにコミットを提案する
+
+## コマンド
+
+```bash
+colcon build --symlink-install
+source install/setup.bash
+ros2 launch maccha_description display.launch.py            # rviz2で表示
+ros2 launch maccha_description display.launch.py gui:=true  # スライダーで車輪を回す
+```
+
+## 予定
+
+1. rviz2でモデルを表示（maccha_description）← 今ここ
+2. Gazeboで走らせる
+3. slam_toolboxで地図を作る
+4. Nav2で走らせる
+
+先の段階には、ユーザーの確認を得てから進む。

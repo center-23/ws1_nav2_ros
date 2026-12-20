@@ -1,3 +1,5 @@
 build/
 install/
 log/
+# VS Codeの解析キャッシュ（1GBを超えるため）
+.vscode/browse.vc.db*
