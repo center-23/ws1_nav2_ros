@@ -33,6 +33,10 @@ ros2 launch maccha_bringup bringup.launch.py               # Gazebo + rviz2
 ros2 launch maccha_bringup bringup.launch.py gz_gui:=false # Gazeboの画面なし（軽い）
 ros2 launch maccha_bringup bringup.launch.py sim:=false    # 実機（ドライバは未実装）
 ros2 run teleop_twist_keyboard teleop_twist_keyboard       # キーボード操作（別ターミナル）
+
+ros2 launch maccha_bringup slam.launch.py                  # Gazebo + rviz2 + 地図作り
+# 地図の保存（slam.launch.pyを動かしたまま、ワークスペースの先頭で。同名は上書き）
+ros2 run nav2_map_server map_saver_cli -f src/maccha_bringup/maps/room
 ```
 
 ## WSLでの通信設定
@@ -49,8 +53,8 @@ export FASTRTPS_DEFAULT_PROFILES_FILE=/home/robostep/local/ws1_nav2_ros/config/f
 ## 予定
 
 1. rviz2でモデルを表示（maccha_description）
-2. Gazeboで走らせる（maccha_gazebo、maccha_bringup）← 今ここ
-3. slam_toolboxで地図を作る
+2. Gazeboで走らせる（maccha_gazebo、maccha_bringup）
+3. slam_toolboxで地図を作る（maccha_bringupのslam.launch.py、地図はmaps/）← 今ここ
 4. Nav2で走らせる
 
 先の段階には、ユーザーの確認を得てから進む。

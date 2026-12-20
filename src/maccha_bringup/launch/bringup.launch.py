@@ -21,6 +21,11 @@ def generate_launch_description():
             description='true: Gazebo / false: 実機'),
         DeclareLaunchArgument('rviz', default_value='true', description='rviz2を開くか'),
         DeclareLaunchArgument(
+            'rviz_config',
+            default_value=PathJoinSubstitution(
+                [FindPackageShare('maccha_bringup'), 'rviz', 'bringup.rviz']),
+            description='rviz2の設定ファイル'),
+        DeclareLaunchArgument(
             'gz_gui', default_value='true', description='falseならGazeboの画面を出さない（軽くなる）'),
 
         # シミュレーションと実機で共通
@@ -36,8 +41,7 @@ def generate_launch_description():
         Node(
             package='rviz2',
             executable='rviz2',
-            arguments=['-d', PathJoinSubstitution(
-                [FindPackageShare('maccha_bringup'), 'rviz', 'bringup.rviz'])],
+            arguments=['-d', LaunchConfiguration('rviz_config')],
             parameters=[{'use_sim_time': use_sim_time}],
             condition=IfCondition(LaunchConfiguration('rviz')),
         ),

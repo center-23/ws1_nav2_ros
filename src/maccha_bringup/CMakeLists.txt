@@ -3,7 +3,7 @@ project(maccha_bringup)
 
 find_package(ament_cmake REQUIRED)
 
-install(DIRECTORY launch rviz
+install(DIRECTORY config launch maps rviz
   DESTINATION share/${PROJECT_NAME})
 
 ament_package()
